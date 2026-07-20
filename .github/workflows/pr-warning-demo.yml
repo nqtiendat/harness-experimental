@@ -1,0 +1,39 @@
+name: PR Warning Demo
+
+# Stage 2 of the CI/CD hello-world demo: a REMOTE check that only WARNS.
+#
+# This runs on GitHub when a pull request is opened or updated. Unlike the
+# local pre-commit gate (which BLOCKS), this job is intentionally non-blocking:
+# it surfaces a warning annotation on the PR but still reports success, so it
+# never stops a merge. That is the "warning at pull request" half of the demo.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  warn:
+    name: Non-blocking PR warning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # A ::warning:: annotation shows up as a yellow note on the PR / run,
+      # WITHOUT failing the step. This is the whole point of stage 2.
+      - name: Emit a warning (does not block the PR)
+        run: |
+          echo "::warning title=Hello-world PR check::This is a demo warning. It flags something for review but does NOT block the merge."
+          echo "Stage 2 ran: this is a soft warning, the PR is still mergeable."
+
+      # A separate step showing the OTHER pattern: a real command that fails,
+      # but continue-on-error keeps the job green. Kept trivial for the demo.
+      - name: A failing check that is allowed to fail
+        continue-on-error: true
+        run: |
+          echo "Pretend this is a linter that found a minor issue..."
+          exit 1
+
+      - name: Always succeeds so the PR is not blocked
+        run: echo "PR warning demo finished. Overall status stays green."

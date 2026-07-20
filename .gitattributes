@@ -4,3 +4,6 @@
 *.sh   text eol=lf
 *.yml  text eol=lf
 *.yaml text eol=lf
+
+# Git hooks have no extension but must be LF or they break on macOS/Linux.
+.githooks/*  text eol=lf

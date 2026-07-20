@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#
+# Stage 1 of the CI/CD hello-world demo: a LOCAL gate that BLOCKS the commit.
+#
+# This runs on the developer's machine every time they run `git commit`,
+# BEFORE the commit is created. If it exits non-zero, git aborts the commit —
+# nothing is recorded. GitHub Actions cannot do this: at commit time the code
+# has not left the laptop yet, so the block has to happen locally.
+#
+# The "hello world" rule below is deliberately tiny and obvious so it is easy
+# to demo: staged text files may not contain the marker DO_NOT_COMMIT.
+# Swap this rule for real linters/formatters/tests once the idea lands.
+
+set -euo pipefail
+
+echo "pre-commit: running local commit gate..."
+
+marker="DO_NOT_COMMIT"
+failed=0
+
+# Look only at files staged for THIS commit (Added, Copied, Modified).
+staged_files="$(git diff --cached --name-only --diff-filter=ACM)"
+
+if [ -z "$staged_files" ]; then
+  echo "pre-commit: no staged files, nothing to check."
+  exit 0
+fi
+
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  # Skip files that no longer exist (e.g. staged deletions that slipped through).
+  [ -f "$file" ] || continue
+  # Skip binary files: grep -I treats them as non-matching.
+  if grep -In "$marker" "$file" >/dev/null 2>&1; then
+    echo "pre-commit: BLOCKED — found '$marker' in $file:" >&2
+    grep -In "$marker" "$file" | sed 's/^/    /' >&2
+    failed=1
+  fi
+done <<< "$staged_files"
+
+if [ "$failed" -ne 0 ]; then
+  echo "" >&2
+  echo "pre-commit: commit refused. Remove the '$marker' marker(s) above and try again." >&2
+  echo "pre-commit: (to bypass in an emergency: git commit --no-verify)" >&2
+  exit 1
+fi
+
+echo "pre-commit: OK — commit allowed."
+exit 0
