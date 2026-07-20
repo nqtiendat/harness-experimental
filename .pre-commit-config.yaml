@@ -1,0 +1,48 @@
+# pre-commit configuration — shared by the whole team via this repo.
+#
+# This file lives at the repo root and is committed/pushed like any other file,
+# so everyone who clones the repo gets it. Each developer then runs ONCE:
+#
+#     pip install pre-commit      # install the tool (once per machine)
+#     pre-commit install          # enable the git hook for this clone (once)
+#
+# After that, the checks below run automatically on every `git commit`.
+# Emergency bypass (same as any hook): git commit --no-verify
+#
+# Nothing below is hand-written logic — every hook is a ready-made template
+# pulled from a community repo. The team lead only PICKS which ones to enable.
+#
+# To update the rev pins to the latest released versions at any time:
+#     pre-commit autoupdate
+
+repos:
+  # Ready-made basics — no code to write, just list the ids you want.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace       # strip trailing spaces
+      - id: end-of-file-fixer         # ensure files end with a newline
+      - id: check-yaml                # block invalid YAML
+      - id: check-json                # block invalid JSON
+      - id: check-added-large-files   # block accidentally committed big files
+        args: [--maxkb=1024]
+      - id: detect-private-key        # block a leaked private key
+      - id: check-merge-conflict      # block leftover <<<<<<< markers
+
+  # Lint + format Python. ruff is the current de-facto standard (fast, all-in-one).
+  # Uncomment when the repo actually has Python code to check.
+  # - repo: https://github.com/astral-sh/ruff-pre-commit
+  #   rev: v0.9.0
+  #   hooks:
+  #     - id: ruff            # lint (and auto-fix)
+  #       args: [--fix]
+  #     - id: ruff-format     # format
+
+  # Lint shell scripts — this repo has bash under scripts/ and .githooks/.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        # error-only: block real errors (CRLF, bad syntax) but let style
+        # warnings through so a false positive does not block commits.
+        args: [--severity=error]
